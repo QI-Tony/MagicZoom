@@ -1,0 +1,2 @@
+"NSInputMonitoringUsageDescription" = "读取妙控鼠标的触点位置以识别双指捏合。";
+"NSAccessibilityUsageDescription" = "发送连续缩放手势，并在捏合时抑制滚动。";

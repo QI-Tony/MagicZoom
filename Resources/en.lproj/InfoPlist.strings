@@ -1,0 +1,2 @@
+"NSInputMonitoringUsageDescription" = "MagicZoom reads touch positions on your Magic Mouse to recognize pinches.";
+"NSAccessibilityUsageDescription" = "MagicZoom sends zoom gestures to apps and can suppress scrolling during a pinch.";

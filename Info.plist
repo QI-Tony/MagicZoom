@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleExecutable</key>
+	<string>MagicZoom</string>
+	<key>CFBundleName</key>
+	<string>MagicZoom</string>
+	<key>CFBundleDisplayName</key>
+	<string>MagicZoom</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.qi-tony.MagicZoom</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleIconFile</key>
+	<string>MagicZoom.icns</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSInputMonitoringUsageDescription</key>
+	<string>MagicZoom reads touch positions on your Magic Mouse to recognize pinches.</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>MagicZoom sends zoom gestures to apps and can suppress scrolling during a pinch.</string>
+</dict>
+</plist>
