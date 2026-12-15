@@ -6,7 +6,7 @@ mkdir -p build/MagicZoom.iconset
 swift=(xcrun swiftc -swift-version 5 -module-cache-path build/ModuleCache)
 args=(-import-objc-header Sources/Mouse.h -framework IOKit -framework CoreGraphics)
 xcrun clang -Wall -O2 -fblocks -c Sources/Mouse.c -o build/Mouse.o
-"${swift[@]}" "${args[@]}" build/Mouse.o Sources/Pinch.swift Tests/main.swift -o build/Tests
+"${swift[@]}" "${args[@]}" build/Mouse.o Sources/Pinch.swift Sources/Permissions.swift Tests/main.swift -o build/Tests
 build/Tests
 "${swift[@]}" Tests/Icon.swift -o build/Icon
 build/Icon

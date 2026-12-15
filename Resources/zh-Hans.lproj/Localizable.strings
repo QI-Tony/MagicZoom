@@ -8,9 +8,6 @@
 "Touch service unavailable" = "触摸接口不可用";
 "Could not start mouse" = "鼠标启动失败";
 "Move MagicZoom to Applications and try setting up the login item again." = "登录项设置失败，请将应用移到「应用程序」后重试。";
-"Open MagicZoom…" = "打开 MagicZoom…";
-"Pause Zoom" = "暂停缩放";
-"Resume Zoom" = "继续缩放";
 "Quit MagicZoom" = "退出 MagicZoom";
 "Input Monitoring" = "输入监控";
 "Device Control and Data Access" = "设备控制与数据访问";
@@ -20,7 +17,6 @@
 "Allowed" = "已授权";
 "Allow" = "授权";
 "Settings" = "系统设置";
-"If you see no prompt, allow MagicZoom in System Settings, then quit and reopen it." = "若未弹出授权提示，请在系统设置中开启 MagicZoom，再退出并重新打开。";
 "Magic Mouse connected" = "妙控鼠标已连接";
 "Waiting for Magic Mouse" = "等待连接妙控鼠标";
 "Touches %ld   ·   Pinches %ld" = "触点 %ld   ·   捏合 %ld 次";
@@ -39,3 +35,6 @@
 "Pinch to zoom" = "双指缩放";
 "Test Zoom" = "缩放测试";
 "Preferences" = "偏好设置";
+"Back" = "返回";
+"Enable MagicZoom in Settings. If missing, drag this app from Finder into the list. Then quit and reopen MagicZoom." = "在系统设置中开启 MagicZoom。若列表中没有它，请从访达将此应用拖入列表，再退出并重新打开 MagicZoom。";
+"Show in Finder" = "在访达中显示";

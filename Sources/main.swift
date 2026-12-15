@@ -1,52 +1,96 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-final class Delegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    let engine = Engine.shared
+final class Delegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    private let engine = Engine.shared
+    private let ui = PanelState()
+    private let popover = NSPopover()
     private var item: NSStatusItem!
-    private var window: NSWindow!
-    private var stateItem = NSMenuItem()
-    private var toggle = NSMenuItem()
+    private var picker: NSOpenPanel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let menu = NSMenu()
-        menu.delegate = self
-        menu.addItem(stateItem)
-        menu.addItem(withTitle: L("Open MagicZoom…"), action: #selector(show), keyEquivalent: ",").target = self
-        toggle = menu.addItem(withTitle: L("Pause Zoom"), action: #selector(pause), keyEquivalent: "")
-        toggle.target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Quit MagicZoom"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        item.button?.image = NSImage(systemSymbolName: "plus.magnifyingglass", accessibilityDescription: "MagicZoom")
-        item.button?.toolTip = "MagicZoom"
-        item.menu = menu
+        item.autosaveName = "MagicZoom"
+        if let button = item.button {
+            button.image = NSImage(systemSymbolName: "plus.magnifyingglass", accessibilityDescription: "MagicZoom")
+            button.toolTip = "MagicZoom"
+            button.target = self
+            button.action = #selector(togglePanel)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        }
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 528, height: 592),
-                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "MagicZoom"
-        window.isReleasedWhenClosed = false
-        window.contentViewController = NSHostingController(rootView: Panel(engine: engine, ui: PanelState()))
-        window.center()
+        let controller = NSHostingController(rootView: Panel(
+            engine: engine, ui: ui,
+            addApp: { [weak self] in self?.chooseExcludedApp() },
+            requestPermission: { [weak self] in self?.requestPermission($0) }
+        ))
+        controller.sizingOptions = [.preferredContentSize]
+        popover.contentViewController = controller
+        popover.behavior = .transient
+        popover.delegate = self
         engine.start()
-        let event = NSAppleEventManager.shared().currentAppleEvent
-        let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
-        if !atLogin { show() }
     }
-    func menuWillOpen(_ menu: NSMenu) {
-        stateItem.title = "MagicZoom · " + engine.status
-        toggle.title = engine.enabled ? L("Pause Zoom") : L("Resume Zoom")
+
+    @objc private func togglePanel() {
+        if popover.isShown { popover.performClose(nil) }
+        else { show(.main) }
     }
-    @objc func pause() { engine.enabled.toggle() }
-    @objc func show() {
+
+    private func show(_ page: PanelState.Page) {
+        if let picker {
+            picker.makeKeyAndOrderFront(nil)
+            return
+        }
+        guard let button = item?.button else { return }
         engine.refresh()
-        NSApp.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        ui.page = page
+        guard !popover.isShown else { return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
     }
+
+    func popoverDidShow(_ notification: Notification) { item.button?.highlight(true) }
+    func popoverDidClose(_ notification: Notification) { item.button?.highlight(false) }
+    func popoverShouldDetach(_ popover: NSPopover) -> Bool { false }
+
+    private func requestPermission(_ permission: ZoomPermission) {
+        // Let the transient menu release focus before macOS presents its consent UI.
+        popover.close()
+        NSApp.activate()
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            permission.request()
+            self.engine.refresh()
+        }
+    }
+
+    private func chooseExcludedApp() {
+        // Let the system file picker take focus, then return to the same page.
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.applicationBundle]
+        panel.allowsMultipleSelection = false
+        picker = panel
+        popover.close()
+        NSApp.activate()
+        panel.begin { [weak self] result in
+            guard let self else { return }
+            if result == .OK, let url = self.picker?.url,
+               let id = Bundle(url: url)?.bundleIdentifier,
+               id != Bundle.main.bundleIdentifier, !self.engine.excluded.contains(id) {
+                self.engine.excluded.append(id)
+            }
+            self.picker = nil
+            self.show(.preferences)
+        }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        show()
-        return true
+        show(.main)
+        return false
     }
+
     func applicationWillTerminate(_ notification: Notification) { engine.stop() }
 }
 

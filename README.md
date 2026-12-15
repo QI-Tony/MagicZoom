@@ -20,10 +20,12 @@ Requires **macOS 14 or later** and an Apple Magic Mouse with a Multi-Touch surfa
 
 1. Open the DMG, drag **MagicZoom** into **Applications**, eject the disk image and open the installed copy. Quit any older copy first.
 2. The app is ad-hoc signed and has **no Apple notarization**. If macOS blocks it, review [Apple’s guidance](https://support.apple.com/en-us/102445). Only open a build you trust. You can also build from source below.
-3. Click **Allow** beside each permission. **Input Monitoring** lets MagicZoom read finger positions. **Accessibility** (called **Device Control and Data Access** on some versions) lets it send zoom gestures and optionally suppress scrolling. If needed, enable MagicZoom in **System Settings → Privacy & Security**, then quit and reopen it.
-4. Once the status reads **Ready**, point at the mountain scene in **Test Zoom**. Place two fingers on the mouse without pressing down and move them apart. The percentage should increase. Pinch inward to reverse direction. Try the same gesture over a photo in Preview.
+3. Click the **magnifying glass with a plus sign** in the macOS menu bar, then click **Allow** beside each permission. **Input Monitoring** lets MagicZoom read finger positions. **Accessibility** (called **Device Control and Data Access** on some versions) lets it send zoom gestures and optionally suppress scrolling. If macOS does not prompt again, MagicZoom opens the relevant page in **System Settings → Privacy & Security**. Turn on MagicZoom there. If it is missing, use **Show in Finder** in the popover and drag the selected app into the permission list or add it with **+**. Quit and reopen MagicZoom after granting access.
+4. Once the status reads **Ready**, select **Test Zoom** in the dropdown and point at the mountain scene. Place two fingers on the mouse without pressing down and move them apart. The percentage should increase. Pinch inward to reverse direction. Try the same gesture over a photo in Preview.
 
-Closing the window keeps MagicZoom running. Use the magnifying glass in the menu bar to pause, reopen, or quit. The interface follows your macOS language preference and includes English and Simplified Chinese.
+In version 0.3.0, MagicZoom starts in the menu bar without a separate window. Left-click or right-click its icon to open or close the same panel. You can toggle zoom, adjust sensitivity, or open **Test Zoom** and **Preferences** in place. Click outside to dismiss the panel. To stop the app, choose **Quit MagicZoom**. If you use 0.2.0, choose **Open MagicZoom…** from the menu to access the same controls in a window. The interface follows your macOS language preference and includes English and Simplified Chinese.
+
+**After an update:** If a permission is on but MagicZoom still asks for it after a restart, quit MagicZoom. In the affected privacy pane, remove only its old entry with **−**, then use **+** to select the updated copy in Applications. Enable it and reopen the app. Ad-hoc signatures can change between builds.
 
 ## Tune the gesture
 

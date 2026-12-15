@@ -1,4 +1,3 @@
-import UniformTypeIdentifiers
 import SwiftUI
 import AppKit
 
@@ -68,13 +67,44 @@ private struct TestTarget: NSViewRepresentable {
 }
 
 final class PanelState: ObservableObject {
+    enum Page { case main, test, preferences }
+    @Published var page = Page.main {
+        didSet { if page != .test { scale = 1 } }
+    }
     @Published var scale = 1.0
-    @Published var tab = 0
+}
+
+private struct MenuRow: View {
+    let title: String
+    let symbol: String
+    var navigates = true
+    let action: () -> Void
+    private typealias HoverState = SwiftUI.State<Bool>
+    @HoverState private var hovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol).frame(width: 18)
+                Text(title)
+                Spacer()
+                if navigates {
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 9).frame(height: 32)
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary).opacity(hovered ? 1 : 0))
+            .onHover { hovered = $0 }
+    }
 }
 
 struct Panel: View {
     @ObservedObject var engine: Engine
     @ObservedObject var ui: PanelState
+    let addApp: () -> Void
+    let requestPermission: (ZoomPermission) -> Void
 
     private var controlLabel: String {
         if #available(macOS 27.3, *) { return L("Accessibility") }
@@ -82,72 +112,133 @@ struct Panel: View {
         return L("Accessibility")
     }
 
-    private func permission(_ input: Bool) -> some View {
-        let allowed = input ? engine.listening : engine.control
-        return HStack(spacing: 10) {
-            Image(systemName: allowed ? "checkmark.circle.fill" : "lock.circle")
-                .foregroundStyle(allowed ? Color.green : Color.secondary).font(.title2)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(input ? L("Input Monitoring") : controlLabel).fontWeight(.medium)
-                Text(input ? L("Read finger positions on your Magic Mouse") : L("Send zoom gestures to the active app"))
-                    .font(.caption).foregroundStyle(.secondary)
+    private var header: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "plus.magnifyingglass")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(engine.enabled ? Color.accentColor : Color.secondary, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("MagicZoom").font(.headline)
+                Text(engine.status).font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
-            if allowed { Text(L("Allowed")).foregroundStyle(.secondary) }
-            else {
-                Button(L("Allow")) { engine.request(input) }.buttonStyle(.borderedProminent)
-                Button(L("Settings")) { engine.settings(input) }
-            }
-        }.frame(height: 40)
+            Toggle(L("Pinch to zoom"), isOn: $engine.enabled).labelsHidden().toggleStyle(.switch)
+                .accessibilityLabel(L("Pinch to zoom"))
+        }.padding(.horizontal, 8).padding(.vertical, 6)
     }
 
-    private var test: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if !engine.listening || !engine.control {
-                VStack(alignment: .leading, spacing: 10) {
-                    permission(true)
-                    Divider()
-                    permission(false)
-                    Text(L("If you see no prompt, allow MagicZoom in System Settings, then quit and reopen it."))
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 13))
+    private func permission(_ access: ZoomPermission) -> some View {
+        let input = access == .input
+        let allowed = input ? engine.listening : engine.control
+        return HStack(spacing: 6) {
+            Text(input ? L("Input Monitoring") : controlLabel)
+                .font(.subheadline).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 3)
+            if allowed {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    .accessibilityLabel(L("Allowed"))
+            } else {
+                Button(L("Allow")) { requestPermission(access) }
+                    .buttonStyle(.borderedProminent).fixedSize()
+                Button { access.openSettings() } label: {
+                    Image(systemName: "gearshape")
+                }.accessibilityLabel(L("Settings")).help(L("Settings"))
             }
-            HStack {
-                Label(engine.attached || engine.connected ? L("Magic Mouse connected") : L("Waiting for Magic Mouse"), systemImage: "computermouse")
-                Spacer()
-                if engine.connected {
-                    Text(String(format: L("Touches %ld   ·   Pinches %ld"), engine.fingers, engine.gestures)).monospacedDigit()
+        }
+        .help(input ? L("Read finger positions on your Magic Mouse") : L("Send zoom gestures to the active app"))
+    }
+
+    private var home: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            header
+            Divider()
+            if !engine.listening || !engine.control {
+                VStack(alignment: .leading, spacing: 8) {
+                    permission(.input)
+                    permission(.control)
+                    Text(L("Enable MagicZoom in Settings. If missing, drag this app from Finder into the list. Then quit and reopen MagicZoom."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                    } label: {
+                        Label(L("Show in Finder"), systemImage: "folder")
+                    }.buttonStyle(.link)
+                }.padding(.horizontal, 8)
+                Divider()
+            }
+            VStack(spacing: 5) {
+                HStack {
+                    Text(L("Sensitivity")).fontWeight(.medium)
+                    Spacer()
+                    Text(String(format: "%.1f×", engine.sensitivity)).monospacedDigit().foregroundStyle(.secondary)
+                    Button(L("Default")) { engine.sensitivity = 1 }.controlSize(.small)
+                        .disabled(abs(engine.sensitivity - 1) < 0.001)
                 }
-            }.foregroundStyle(.secondary)
-            TestTarget(scale: $ui.scale)
-                .frame(maxWidth: .infinity, minHeight: 104, maxHeight: 260)
-                .clipShape(RoundedRectangle(cornerRadius: 13))
-                .overlay(alignment: .topLeading) {
-                    Text("\(Int((ui.scale * 100).rounded()))%").font(.system(.body, design: .rounded).weight(.semibold))
-                        .monospacedDigit().padding(.horizontal, 10).padding(.vertical, 5)
-                        .foregroundStyle(.white).background(.black.opacity(0.32), in: Capsule())
-                        .padding(12).allowsHitTesting(false)
-                }
-            HStack {
-                Text(L("Point at the image and pinch or spread two fingers.")).foregroundStyle(.secondary)
-                Spacer()
-                Button(L("Reset")) { ui.scale = 1 }
+                Slider(value: $engine.sensitivity, in: 0.3...2.5, step: 0.1)
+                    .controlSize(.regular).accessibilityLabel(L("Sensitivity"))
+            }.padding(.horizontal, 8)
+            Divider()
+            VStack(spacing: 1) {
+                MenuRow(title: L("Test Zoom"), symbol: "hand.pinch") { ui.page = .test }
+                MenuRow(title: L("Preferences"), symbol: "gearshape") { ui.page = .preferences }
             }
             Divider()
-            HStack {
-                Text(L("Sensitivity"))
-                Slider(value: $engine.sensitivity, in: 0.3...2.5, step: 0.1).accessibilityLabel(L("Sensitivity"))
-                Text(String(format: "%.1f×", engine.sensitivity)).monospacedDigit().frame(width: 42)
-                Button(L("Default")) { engine.sensitivity = 1 }
-            }
+            MenuRow(title: L("Quit MagicZoom"), symbol: "power", navigates: false) { NSApp.terminate(nil) }
+                .keyboardShortcut("q")
         }
     }
 
+    private func backBar(_ title: String) -> some View {
+        HStack {
+            Button { ui.page = .main } label: {
+                Image(systemName: "chevron.left").fontWeight(.semibold).frame(width: 14, height: 16)
+            }
+            .accessibilityLabel(L("Back")).help(L("Back"))
+            Text(title).font(.headline)
+            Spacer()
+        }.padding(.horizontal, 6).padding(.vertical, 4)
+    }
+
+    private var test: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            backBar(L("Test Zoom"))
+            Divider()
+            Label(engine.attached || engine.connected ? L("Magic Mouse connected") : L("Waiting for Magic Mouse"),
+                  systemImage: "computermouse")
+            TestTarget(scale: $ui.scale)
+                .frame(maxWidth: .infinity).frame(height: 138)
+                .clipShape(RoundedRectangle(cornerRadius: 11))
+                .overlay(alignment: .topLeading) {
+                    Text("\(Int((ui.scale * 100).rounded()))%").font(.system(.subheadline, design: .rounded).weight(.semibold))
+                        .monospacedDigit().padding(.horizontal, 8).padding(.vertical, 4)
+                        .foregroundStyle(.white).background(.black.opacity(0.32), in: Capsule())
+                        .padding(9).allowsHitTesting(false)
+                }
+            HStack {
+                if engine.connected {
+                    Text(String(format: L("Touches %ld   ·   Pinches %ld"), engine.fingers, engine.gestures)).monospacedDigit()
+                } else {
+                    Text(engine.status)
+                }
+                Spacer()
+                Button(L("Reset")) { ui.scale = 1 }
+            }
+            Text(L("Point at the image and pinch or spread two fingers."))
+                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }.padding(.horizontal, 5).padding(.bottom, 6)
+    }
+
     private var options: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
+            backBar(L("Preferences"))
+            Divider()
             Toggle(L("Suppress scrolling while pinching"), isOn: $engine.blockScroll)
             if engine.connected && engine.blockScroll && !engine.scrollReady {
-                Text(L("Scroll suppression is unavailable. Pages may move as you zoom.")).foregroundStyle(.orange)
+                Text(L("Scroll suppression is unavailable. Pages may move as you zoom."))
+                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
             Toggle(L("Open at login"), isOn: Binding(get: { engine.login }, set: engine.toggleLogin))
             if !engine.notice.isEmpty { Text(engine.notice).foregroundStyle(.orange) }
@@ -155,54 +246,38 @@ struct Panel: View {
             HStack {
                 Text(L("Excluded apps")).font(.headline)
                 Spacer()
-                Button(L("Add App…")) {
-                    let panel = NSOpenPanel()
-                    panel.directoryURL = URL(fileURLWithPath: "/Applications")
-                    panel.allowedContentTypes = [.applicationBundle]
-                    guard panel.runModal() == .OK, let url = panel.url,
-                          let id = Bundle(url: url)?.bundleIdentifier,
-                          !engine.excluded.contains(id), id != Bundle.main.bundleIdentifier else { return }
-                    engine.excluded.append(id)
-                }
+                Button(L("Add App…"), action: addApp)
             }
-            ScrollView {
-                if engine.excluded.isEmpty {
-                    Text(L("Zoom is enabled in all apps")).foregroundStyle(.secondary).padding(.vertical, 20)
-                }
-                ForEach(engine.excluded, id: \.self) { id in
-                    HStack {
-                        Text(id).lineLimit(1)
-                        Spacer()
-                        Button(L("Remove")) { engine.excluded.removeAll { $0 == id } }
-                    }.padding(.vertical, 3)
-                }
-            }.frame(maxWidth: .infinity).padding(12).background(.background, in: RoundedRectangle(cornerRadius: 10))
+            if engine.excluded.isEmpty {
+                Text(L("Zoom is enabled in all apps")).foregroundStyle(.secondary)
+            } else {
+                ScrollView {
+                    ForEach(engine.excluded, id: \.self) { id in
+                        HStack {
+                            Text(id).lineLimit(1).truncationMode(.middle).help(id)
+                            Spacer()
+                            Button(L("Remove")) { engine.excluded.removeAll { $0 == id } }
+                        }.padding(.vertical, 2)
+                    }
+                }.frame(height: min(120, CGFloat(engine.excluded.count) * 32))
+            }
+            Divider()
             Text(L("Touch data stays on this Mac. MagicZoom never records gestures or connects to the internet."))
-                .foregroundStyle(.secondary).font(.caption)
-        }
+                .foregroundStyle(.secondary).font(.caption).fixedSize(horizontal: false, vertical: true)
+        }.toggleStyle(.switch).padding(.horizontal, 5).padding(.bottom, 6)
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 44, height: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("MagicZoom").font(.title2.bold())
-                    HStack(spacing: 5) {
-                        Circle().fill(engine.connected && !engine.disabledHere ? Color.green : Color.orange).frame(width: 7, height: 7)
-                        Text(engine.status).foregroundStyle(.secondary)
-                    }
-                }
-                Spacer()
-                Toggle(L("Pinch to zoom"), isOn: $engine.enabled).toggleStyle(.switch)
+        Group {
+            switch ui.page {
+            case .main: home
+            case .test: test
+            case .preferences: options
             }
-            Picker("", selection: $ui.tab) {
-                Text(L("Test Zoom")).tag(0)
-                Text(L("Preferences")).tag(1)
-            }.labelsHidden().pickerStyle(.segmented)
-            if ui.tab == 0 { test } else { options }
-            Spacer(minLength: 0)
-        }.padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 16)
-            .frame(width: 528, height: 592)
+        }
+        .controlSize(.small)
+        .padding(12)
+        .frame(width: 324)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }

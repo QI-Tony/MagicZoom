@@ -49,6 +49,9 @@ for (phase, delta, expected): (Int32, Double, NSEvent.Phase) in [(1,0,.began), (
 }
 print("Magic Mouse in IORegistry: \(mouseAttached())")
 
+check(ZoomPermission.input.settingsURL.query == "Privacy_ListenEvent", "input monitoring settings route")
+check(ZoomPermission.control.settingsURL.query == "Privacy_Accessibility", "device control settings route")
+
 func table(_ language: String, _ file: String) -> [String: String] {
     NSDictionary(contentsOfFile: "Resources/\(language).lproj/\(file).strings") as! [String: String]
 }

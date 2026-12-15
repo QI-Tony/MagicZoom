@@ -8,9 +8,6 @@
 "Touch service unavailable" = "Touch service unavailable";
 "Could not start mouse" = "Could not start mouse";
 "Move MagicZoom to Applications and try setting up the login item again." = "Move MagicZoom to Applications and try setting up the login item again.";
-"Open MagicZoom…" = "Open MagicZoom…";
-"Pause Zoom" = "Pause Zoom";
-"Resume Zoom" = "Resume Zoom";
 "Quit MagicZoom" = "Quit MagicZoom";
 "Input Monitoring" = "Input Monitoring";
 "Device Control and Data Access" = "Device Control and Data Access";
@@ -20,7 +17,6 @@
 "Allowed" = "Allowed";
 "Allow" = "Allow";
 "Settings" = "Settings";
-"If you see no prompt, allow MagicZoom in System Settings, then quit and reopen it." = "If you see no prompt, allow MagicZoom in System Settings, then quit and reopen it.";
 "Magic Mouse connected" = "Magic Mouse connected";
 "Waiting for Magic Mouse" = "Waiting for Magic Mouse";
 "Touches %ld   ·   Pinches %ld" = "Touches %ld   ·   Pinches %ld";
@@ -39,3 +35,6 @@
 "Pinch to zoom" = "Pinch to zoom";
 "Test Zoom" = "Test Zoom";
 "Preferences" = "Preferences";
+"Back" = "Back";
+"Enable MagicZoom in Settings. If missing, drag this app from Finder into the list. Then quit and reopen MagicZoom." = "Enable MagicZoom in Settings. If missing, drag this app from Finder into the list. Then quit and reopen MagicZoom.";
+"Show in Finder" = "Show in Finder";

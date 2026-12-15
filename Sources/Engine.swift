@@ -87,8 +87,8 @@ final class Engine: ObservableObject {
     }
     func refresh() {
         guard !suspended else { return }
-        let input = CGPreflightListenEventAccess()
-        let post = CGPreflightPostEventAccess() || AXIsProcessTrusted()
+        let input = ZoomPermission.input.isGranted
+        let post = ZoomPermission.control.isGranted
         if listening != input { listening = input }
         if control != post { control = post }
         let mouse = mouseAttached()
@@ -188,18 +188,6 @@ final class Engine: ObservableObject {
         scrollReady = false
     }
 
-    func request(_ input: Bool) {
-        if input {
-            _ = CGRequestListenEventAccess()
-        } else {
-            _ = CGRequestPostEventAccess()
-        }
-        refresh()
-    }
-    func settings(_ input: Bool) {
-        let pane = input ? "ListenEvent" : "Accessibility"
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_" + pane)!)
-    }
     func toggleLogin(_ on: Bool) {
         notice = ""
         do {

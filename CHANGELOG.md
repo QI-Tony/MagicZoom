@@ -1,5 +1,12 @@
 # Changelog · 更新记录
 
+## 0.3.0 · 2026-12-15
+
+- Left-click or right-click the menu bar icon to toggle the same popover for zoom controls, testing and preferences. MagicZoom no longer opens a separate window at launch.
+- 左键或右键点击菜单栏图标，都能展开和收起同一个面板，在其中开关缩放、调节灵敏度、测试手势和管理偏好。启动时不再弹出独立窗口。
+- If a permission request does not take effect, MagicZoom opens the matching System Settings page. **Show in Finder** locates the running copy.
+- 当权限请求未生效时，MagicZoom 会打开对应的系统设置页。点击“在访达中显示”可找到当前运行的副本。
+
 ## 0.2.0 · 2026-12-15
 
 First public release. 首个公开版本。
