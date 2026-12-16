@@ -1,5 +1,12 @@
 # Changelog · 更新记录
 
+## 0.3.1 · 2026-12-16
+
+- Both Apple Silicon and Intel builds now use Developer ID signing and the hardened runtime. Each signed DMG includes its Apple notarization ticket.
+- Apple Silicon 和 Intel 版均已使用 Developer ID 正式签名并启用强化运行时。两个 DMG 都已签名并附带 Apple 公证凭证。
+- When upgrading from an earlier build, you may need to grant Input Monitoring and Accessibility again. Gestures and menu bar controls are unchanged.
+- 从旧版升级时，可能需要重新授予输入监控和辅助功能权限。手势和菜单栏操作保持不变。
+
 ## 0.3.0 · 2026-12-15
 
 - Left-click or right-click the menu bar icon to toggle the same popover for zoom controls, testing and preferences. MagicZoom no longer opens a separate window at launch.

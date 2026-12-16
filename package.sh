@@ -12,6 +12,10 @@ for arch in arm64 x86_64; do
     ln -s /Applications "$payload/Applications"
     codesign --verify --strict "$payload/MagicZoom.app"
     hdiutil create -ov -volname "MagicZoom $version $chip" -srcfolder "$payload" -fs HFS+ -format UDZO "$image"
+    if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+        codesign --sign "$SIGN_IDENTITY" --timestamp --identifier "io.github.qi-tony.MagicZoom.$arch.dmg" "$image"
+        codesign --verify --strict "$image"
+    fi
     hdiutil verify "$image"
 done
 cd build/release

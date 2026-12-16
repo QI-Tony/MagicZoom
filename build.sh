@@ -23,7 +23,12 @@ for arch in arm64 x86_64; do
     xcrun clang -Wall -O2 -fblocks -target "$target" -c Sources/Mouse.c -o "build/Mouse-$arch.o"
     "${swift[@]}" -O -target "$target" "${args[@]}" "build/Mouse-$arch.o" Sources/*.swift -o "$bin"
     [[ "$(xcrun lipo -archs "$bin")" == "$arch" ]]
-    codesign --force --sign - --timestamp=none "$app"
+    if [[ -n "${SIGN_IDENTITY:-}" ]]; then
+        codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp "$app"
+        codesign -dv --verbose=4 "$app" 2>&1 | grep '^Authority=Developer ID Application:'
+    else
+        codesign --force --sign - --timestamp=none "$app"
+    fi
     codesign --verify --strict --verbose=2 "$app"
     if [[ "$(uname -m)" == "$arch" ]]; then
         "$bin" --check-localization -AppleLanguages '(en)' | grep -Fx 'Ready'
